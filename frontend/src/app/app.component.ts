@@ -1,122 +1,284 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface Alert { severity: string; event: string; guidance: string; }
-interface ChecklistItem { id: number; item: string; done: boolean; }
+import { HttpClient, HttpClientModule } from '@angular/common/http';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, HttpClientModule],
   styles: [`
-    .app-shell { background: #0f172a; color: #f8fafc; min-height: 100vh; font-family: sans-serif; padding: 20px; }
-    .header { border-bottom: 1px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-    @media(min-width: 768px) { .grid { grid-template-columns: 1fr 2fr; } }
-    .card { background: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 12px; }
-    .alert-box { background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; padding: 12px; border-radius: 8px; margin-top: 10px; }
-    .btn { background: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; }
-    .list-item { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 1px solid #1e293b; }
-    .done { text-decoration: line-through; color: #64748b; }
-    select, input { width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; box-sizing: border-box; margin-bottom: 10px; }
+    :host {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-input: #0f172a;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+
+      display: block;
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .error-banner {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--error);
+      color: #fca5a5;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    .card.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .card h3 {
+      margin: 0 0 16px 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group:last-of-type {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 219, 0.15);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #059669; }
+
+    .btn-warning { background: var(--warning); }
+    .btn-warning:hover { background: #d97706; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(16, 185, 129, 0.1);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    pre {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'Fira Code', 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-top: 16px;
+    }
   `],
   template: `
-    <div class="app-shell">
-      <header class="header">
-        <h1 style="margin:0; font-size:24px;">⛈️ JalAide Core</h1>
-        <p style="margin:5px 0 0 0; color:#94a3b8; font-size:12px;">AI Monsoon Citizen Assistance Platform</p>
+    <div class="container">
+      <header>
+        <h1>⛈️ Monsoon AI Assistance</h1>
+        <p>Unified Ground Command Node & Diagnostic Interface</p>
       </header>
 
-      <div class="grid">
-        <!-- Left Side: Profile & Weather Alerts -->
-        <div style="display:flex; flex-direction:column; gap:20px;">
-          <div class="card">
-            <h3 style="margin-top:0;">🏠 Citizen Profile</h3>
-            <label style="font-size:11px; color:#94a3b8; display:block; margin-bottom:5px;">HOUSING TYPE</label>
-            <select [(ngModel)]="structureType" (change)="generatePlan()">
-              <option>Low-lying Independent House</option>
-              <option>High-rise Apartment</option>
-            </select>
-            <button class="btn" (click)="generatePlan()">Recalculate Plan</button>
-          </div>
+      <!-- Error Logs Context Display -->
+      <div *ngIf="error" class="error-banner">
+        <span>⚠️</span>
+        <div><strong>Execution Error:</strong> {{ error }}</div>
+      </div>
 
-          <div class="card">
-            <h3 style="margin-top:0; color:#f87171;">⚠️ Live Emergency Feed</h3>
-            <div *ngFor="let alert of activeAlerts" class="alert-box">
-              <strong style="font-size:14px; display:block;">{{alert.event}}</strong>
-              <p style="margin:5px 0 0 0; font-size:12px; color:#cbd5e1;">{{alert.guidance}}</p>
-            </div>
-          </div>
+      <!-- STEP 1: INITIALIZE -->
+      <div class="card">
+        <h3><span>⚡</span> 1. Initialize Configuration Node</h3>
+
+        <div class="form-group">
+          <label>Target Location Context</label>
+          <input type="text" placeholder="e.g. Bangalore" [(ngModel)]="loc" />
         </div>
 
-        <!-- Right Side: Personalised AI Plan & Chat -->
-        <div style="display:flex; flex-direction:column; gap:20px;">
-          <div class="card">
-            <h3 style="margin-top:0; color:#34d399;">🛡️ AI Preparedness Plan</h3>
-            <p style="font-size:12px; color:#94a3b8; margin-bottom:15px;">Tailored for: {{structureType}}</p>
-
-            <div *ngFor="let item of aiChecklist" (click)="toggleItem(item.id)" class="list-item">
-              <span [class.done]="item.done" style="font-size:13px;">
-                {{item.done ? '✅' : '⬜'}} {{item.item}}
-              </span>
-            </div>
-          </div>
-
-          <div class="card" style="display:flex; flex-direction:column; height:250px;">
-            <h3 style="margin-top:0; color:#60a5fa;">💬 Ground Response AI Chat</h3>
-            <div style="flex:1; background:#0f172a; border:1px solid #334155; padding:10px; overflow-y:auto; border-radius:8px; font-size:12px; margin-bottom:10px;">
-              <div *ngFor="let msg of chatHistory" [style.text-align]="msg.role === 'user' ? 'right' : 'left'" style="margin-bottom:8px;">
-                <span [style.background]="msg.role === 'user' ? '#2563eb' : '#334155'" style="padding:6px 10px; border-radius:12px; display:inline-block; max-width:80%;">
-                  {{msg.text}}
-                </span>
-              </div>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" placeholder="Ask AI..." [(ngModel)]="chatInput" (keyup.enter)="sendChat()" style="margin:0;" />
-              <button class="btn" (click)="sendChat()" style="margin:0; width:auto; padding:0 20px;">Send</button>
-            </div>
-          </div>
+        <div class="form-group">
+          <label>Interface Resolution Language</label>
+          <input type="text" placeholder="e.g. English" [(ngModel)]="lang" />
         </div>
+
+        <button class="btn" (click)="init()">Connect Session Matrix</button>
+
+        <div *ngIf="context" class="status-badge">
+          ✨ Session Active Context Pipeline Established
+        </div>
+      </div>
+
+      <!-- STEP 2: CHECKLIST -->
+      <div class="card" [class.disabled]="!context">
+        <h3><span>📋</span> 2. Compile Mitigation Checklist</h3>
+        <button class="btn btn-success" (click)="getChecklist()">Fetch Structural Checklist</button>
+        <pre *ngIf="checklist">{{ checklist | json }}</pre>
+      </div>
+
+      <!-- STEP 3: TRAVEL -->
+      <div class="card" [class.disabled]="!context">
+        <h3><span>🗺️</span> 3. Route Evaluation Diagnosis</h3>
+
+        <div class="form-group">
+          <label>Destination Node Boundary</label>
+          <input type="text" placeholder="e.g. Whitefield" [(ngModel)]="dest" />
+        </div>
+
+        <button class="btn btn-warning" (click)="getTravel()">Analyze Infrastructure Safety</button>
+        <pre *ngIf="travel">{{ travel | json }}</pre>
       </div>
     </div>
   `
 })
-export class AppComponent implements OnInit {
-  structureType = 'Low-lying Independent House';
-  activeAlerts: Alert[] = [];
-  aiChecklist: ChecklistItem[] = [];
-  chatInput = '';
-  chatHistory: { role: string; text: string }[] = [];
+export class AppComponent {
+  private url = 'http://localhost:8000/api/v1/citizen/session';
 
-  ngOnInit() {
-    this.activeAlerts = [
-      { severity: 'High', event: 'Flash Flood Warning', guidance: 'GenAI Action: Relocate vehicles to structural level 2 immediately.' },
-      { severity: 'Critical', event: 'High Tide Risk', guidance: 'GenAI Action: Avoid ground floors or structural basements.' }
-    ];
-    this.generatePlan();
+  loc = 'Bangalore';
+  lang = 'English';
+  dest = '';
+
+  context: any = null;
+  checklist: any = null;
+  travel: any = null;
+  error = '';
+
+  constructor(private http: HttpClient) {}
+
+  init() {
+    this.error = '';
+    this.http.post<any>(`${this.url}/init`, { location: this.loc, language: this.lang })
+      .subscribe({
+        next: (res) => this.context = res.sessionContext,
+        error: (err) => this.error = `Init Failed: ${err.message || 'Check connection details.'}`
+      });
   }
 
-  generatePlan() {
-    this.aiChecklist = [
-      { id: 1, item: `Stock 72-hour dry meals based on layout limits for ${this.structureType}.`, done: false },
-      { id: 2, item: 'Seal vital medical files in waterproof utility bags.', done: true },
-      { id: 3, item: 'Identify localized higher ground evacuation coordinates.', done: false }
-    ];
+  getChecklist() {
+    this.error = '';
+    const body = { sessionContext: this.context, hasInfants: false, hasPets: true };
+    this.http.post<any>(`${this.url}/checklist`, body)
+      .subscribe({
+        next: (res) => this.checklist = res,
+        error: (err) => this.error = `Checklist Failed: ${err.message}`
+      });
   }
 
-  toggleItem(id: number) {
-    this.aiChecklist = this.aiChecklist.map(item => item.id === id ? { ...item, done: !item.done } : item);
-  }
-
-  sendChat() {
-    if (!this.chatInput.trim()) return;
-    this.chatHistory.push({ role: 'user', text: this.chatInput });
-    const query = this.chatInput;
-    this.chatInput = '';
-
-    setTimeout(() => {
-      this.chatHistory.push({ role: 'assistant', text: `[AI response]: Tracking local storm nodes. Stay clear of deep road puddles.` });
-    }, 400);
+  getTravel() {
+    this.error = '';
+    const body = { sessionContext: this.context, startLocation: this.loc, endLocation: this.dest };
+    this.http.post<any>(`${this.url}/travel-advisory`, body)
+      .subscribe({
+        next: (res) => this.travel = res,
+        error: (err) => this.error = `Travel Failed: ${err.message}`
+      });
   }
 }
