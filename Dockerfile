@@ -40,7 +40,6 @@ autorestart=true' > /etc/supervisord.conf
 
 # Render web port configuration interface mapping
 EXPOSE 8080
-EXPOSE 8000
 
 # Execute supervisor to boot both engines silently in parallel
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
