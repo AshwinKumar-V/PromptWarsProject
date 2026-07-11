@@ -1,10 +1,10 @@
-package com.ashwin.prompt_wars_project;
+package com.ashwin.monsoon_citizen_assistance;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class PromptWarsProjectApplicationTests {
+class MonsoonCitizenAssistanceApplicationTests {
 
 	@Test
 	void contextLoads() {

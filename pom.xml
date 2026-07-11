@@ -11,8 +11,10 @@
 	</parent>
 
 	<groupId>com.ashwin</groupId>
-	<artifactId>prompt-wars-project</artifactId>
+	<artifactId>monsoon-citizen-assistance</artifactId>
+	<name>monsoon-citizen-assistance</name>
 	<version>0.0.1-SNAPSHOT</version>
+	<description>GenAI Platform for Monsoon Preparedness and Citizen Safety Assistance</description>
 
 	<properties>
 		<java.version>21</java.version>
