@@ -130,6 +130,26 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
       box-shadow: 0 0 0 3px rgba(37, 99, 219, 0.15);
     }
 
+    .checkbox-group {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text-main);
+      cursor: pointer;
+      text-transform: none;
+    }
+
+    .checkbox-label input {
+      cursor: pointer;
+    }
+
     .btn {
       width: 100%;
       padding: 12px 16px;
@@ -190,7 +210,6 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
         <p>Unified Ground Command Node & Diagnostic Interface</p>
       </header>
 
-      <!-- Error Logs Context Display -->
       <div *ngIf="error" class="error-banner">
         <span>⚠️</span>
         <div><strong>Execution Error:</strong> {{ error }}</div>
@@ -220,6 +239,16 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
       <!-- STEP 2: CHECKLIST -->
       <div class="card" [class.disabled]="!context">
         <h3><span>📋</span> 2. Compile Mitigation Checklist</h3>
+
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="hasInfants" /> Contains Infants
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="hasPets" /> Contains Domestic Pets
+          </label>
+        </div>
+
         <button class="btn btn-success" (click)="getChecklist()">Fetch Structural Checklist</button>
         <pre *ngIf="checklist">{{ checklist | json }}</pre>
       </div>
@@ -229,8 +258,13 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
         <h3><span>🗺️</span> 3. Route Evaluation Diagnosis</h3>
 
         <div class="form-group">
+          <label>Starting Node Origin</label>
+          <input type="text" placeholder="e.g. Koramangala" [(ngModel)]="originNode" />
+        </div>
+
+        <div class="form-group">
           <label>Destination Node Boundary</label>
-          <input type="text" placeholder="e.g. Whitefield" [(ngModel)]="dest" />
+          <input type="text" placeholder="e.g. Whitefield" [(ngModel)]="destNode" />
         </div>
 
         <button class="btn btn-warning" (click)="getTravel()">Analyze Infrastructure Safety</button>
@@ -242,10 +276,19 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 export class AppComponent {
   private url = 'http://localhost:8000/api/v1/citizen/session';
 
+  // Step 1 parameters
   loc = 'Bangalore';
   lang = 'English';
-  dest = '';
 
+  // Step 2 configurations
+  hasInfants = false;
+  hasPets = true;
+
+  // Step 3 parameters
+  originNode = 'Koramangala';
+  destNode = 'Whitefield';
+
+  // Stored state context models
   context: any = null;
   checklist: any = null;
   travel: any = null;
@@ -255,30 +298,48 @@ export class AppComponent {
 
   init() {
     this.error = '';
-    this.http.post<any>(`${this.url}/init`, { location: this.loc, language: this.lang })
+    // Maps to InitSessionRequest matching request.getLocation() & request.getPreferredLanguage()
+    const body = {
+      location: this.loc,
+      preferredLanguage: this.lang
+    };
+
+    this.http.post<any>(`${this.url}/init`, body)
       .subscribe({
         next: (res) => this.context = res.sessionContext,
-        error: (err) => this.error = `Init Failed: ${err.message || 'Check connection details.'}`
+        error: (err) => this.error = `Init Failed: ${err.error?.message || err.message}`
       });
   }
 
   getChecklist() {
     this.error = '';
-    const body = { sessionContext: this.context, hasInfants: false, hasPets: true };
+    // Maps to ModuleChecklistRequest matching sessionContext, isHasInfants(), isHasPets()
+    const body = {
+      sessionContext: this.context,
+      hasInfants: this.hasInfants,
+      hasPets: this.hasPets
+    };
+
     this.http.post<any>(`${this.url}/checklist`, body)
       .subscribe({
         next: (res) => this.checklist = res,
-        error: (err) => this.error = `Checklist Failed: ${err.message}`
+        error: (err) => this.error = `Checklist Failed: ${err.error?.message || err.message}`
       });
   }
 
   getTravel() {
     this.error = '';
-    const body = { sessionContext: this.context, startLocation: this.loc, endLocation: this.dest };
+    // Maps exactly to ModuleTravelRequest matching request.getRouteOrigin() & request.getRouteDestination()
+    const body = {
+      sessionContext: this.context,
+      routeOrigin: this.originNode,
+      routeDestination: this.destNode
+    };
+
     this.http.post<any>(`${this.url}/travel-advisory`, body)
       .subscribe({
         next: (res) => this.travel = res,
-        error: (err) => this.error = `Travel Failed: ${err.message}`
+        error: (err) => this.error = `Travel Failed: ${err.error?.message || err.message}`
       });
   }
 }

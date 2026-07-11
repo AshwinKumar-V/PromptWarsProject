@@ -12,7 +12,7 @@ WORKDIR /app
 COPY backend/target/monsoon-citizen-assistance-0.0.1-SNAPSHOT.jar app.jar
 
 # COPY FRONTEND STATIC ASSETS: Maps web assets straight into Nginx document root directory
-#COPY frontend/ /usr/share/nginx/html/
+COPY frontend/ /usr/share/nginx/html/
 
 # COPY PROXY ROUTER: Maps our reverse proxy layout schema configuration file
 COPY nginx.conf /etc/nginx/nginx.conf
